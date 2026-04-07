@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portfolio Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --bg2: #161616;
+    --bg3: #1e1e1e;
+    --bg4: #262626;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0f0f0;
+    --text2: #888;
+    --text3: #555;
+    --green: #3ecf8e;
+    --green-dim: rgba(62,207,142,0.12);
+    --red: #f87171;
+    --red-dim: rgba(248,113,113,0.12);
+    --accent: #e8d5a3;
+    --accent-dim: rgba(232,213,163,0.1);
+    --blue: #60a5fa;
+    --blue-dim: rgba(96,165,250,0.12);
+    --font: 'DM Sans', sans-serif;
+    --mono: 'DM Mono', monospace;
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; line-height: 1.5; min-height: 100vh; }
+
+  /* Layout */
+  .app { max-width: 1400px; margin: 0 auto; padding: 0 24px 60px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 20px 0 28px; border-bottom: 1px solid var(--border); margin-bottom: 28px; flex-wrap: wrap; gap: 12px; }
+  .logo { font-family: var(--mono); font-size: 13px; color: var(--accent); letter-spacing: 0.1em; text-transform: uppercase; }
+  .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .last-updated { font-size: 12px; color: var(--text3); font-family: var(--mono); }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border-radius: var(--radius); font-size: 13px; font-family: var(--font); font-weight: 400; cursor: pointer; border: 1px solid var(--border2); background: transparent; color: var(--text2); transition: all 0.15s; white-space: nowrap; }
+  .btn:hover { background: var(--bg3); color: var(--text); border-color: var(--border2); }
+  .btn-primary { background: var(--accent); color: #1a1500; border-color: transparent; font-weight: 500; }
+  .btn-primary:hover { background: #f0dfa8; color: #1a1500; }
+  .btn-ghost { border-color: transparent; }
+  .btn-danger { color: var(--red); border-color: rgba(248,113,113,0.3); }
+  .btn-danger:hover { background: var(--red-dim); }
+  .btn-sm { padding: 5px 11px; font-size: 12px; }
+  .btn-icon { width: 30px; height: 30px; padding: 0; justify-content: center; }
+  .spinner { width: 12px; height: 12px; border: 1.5px solid var(--border2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Summary cards */
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 28px; }
+  .metric-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px 18px; }
+  .metric-label { font-size: 11px; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 6px; font-family: var(--mono); }
+  .metric-value { font-size: 24px; font-weight: 500; color: var(--text); font-family: var(--mono); }
+  .metric-sub { font-size: 12px; color: var(--text3); margin-top: 3px; font-family: var(--mono); }
+  .metric-value.pos { color: var(--green); }
+  .metric-value.neg { color: var(--red); }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 2px; margin-bottom: 20px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 4px; width: fit-content; }
+  .tab { padding: 7px 20px; border-radius: var(--radius); font-size: 13px; cursor: pointer; color: var(--text2); background: none; border: none; font-family: var(--font); transition: all 0.15s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { background: var(--bg4); color: var(--text); font-weight: 500; }
+
+  /* Table */
+  .table-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+  .filter-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .filter-chip { padding: 4px 12px; border-radius: 20px; font-size: 12px; cursor: pointer; border: 1px solid var(--border); background: transparent; color: var(--text2); font-family: var(--font); transition: all 0.15s; }
+  .filter-chip:hover { border-color: var(--border2); color: var(--text); }
+  .filter-chip.active { background: var(--bg4); border-color: var(--border2); color: var(--text); }
+  .table-wrap { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 820px; }
+  thead { background: var(--bg2); }
+  th { padding: 10px 14px; text-align: left; font-size: 10px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; font-family: var(--mono); white-space: nowrap; border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; }
+  th:hover { color: var(--text2); }
+  th .sort-icon { opacity: 0.4; margin-left: 4px; }
+  th.sorted .sort-icon { opacity: 1; color: var(--accent); }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg2); }
+  .ticker-cell { font-family: var(--mono); font-weight: 500; font-size: 14px; color: var(--text); }
+  .ticker-name { font-size: 11px; color: var(--text3); font-family: var(--font); font-weight: 400; margin-top: 1px; }
+  .acct-badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-family: var(--mono); border: 1px solid; }
+  .tag-badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 4px; font-size: 11px; background: var(--bg4); color: var(--text2); border: 1px solid var(--border); margin-left: 4px; }
+  .num { font-family: var(--mono); font-size: 13px; }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+  .muted { color: var(--text3); }
+  .loading-dot { display: inline-block; width: 20px; text-align: center; color: var(--text3); }
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--text3); }
+  .empty-state h3 { font-size: 16px; font-weight: 400; color: var(--text2); margin-bottom: 8px; }
+  .empty-state p { font-size: 13px; line-height: 1.6; }
+  .actions-cell { display: flex; gap: 6px; justify-content: flex-end; }
+
+  /* Analysis tab */
+  .analysis-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  @media (max-width: 700px) { .analysis-grid { grid-template-columns: 1fr; } }
+  .analysis-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; }
+  .analysis-card h3 { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; font-family: var(--mono); margin-bottom: 14px; }
+  .alloc-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; gap: 1px; margin: 10px 0 12px; }
+  .alloc-seg { height: 100%; transition: width 0.3s; }
+  .alloc-legend { display: flex; flex-direction: column; gap: 8px; }
+  .alloc-row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
+  .alloc-dot { width: 8px; height: 8px; border-radius: 2px; margin-right: 8px; flex-shrink: 0; }
+  .alloc-name { display: flex; align-items: center; color: var(--text2); }
+  .alloc-pct { font-family: var(--mono); font-size: 12px; color: var(--text3); }
+  .alloc-bar-row { height: 4px; border-radius: 2px; margin-top: 4px; }
+  .wl-list { display: flex; flex-direction: column; gap: 4px; }
+  .wl-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .wl-item:last-child { border-bottom: none; }
+  .wl-ticker { font-family: var(--mono); font-size: 13px; color: var(--text); }
+  .wl-sub { font-size: 11px; color: var(--text3); }
+
+  /* Modal */
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 200; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+  .overlay.open { display: flex; }
+  .modal { background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--radius-lg); padding: 28px; width: 460px; max-width: calc(100vw - 32px); max-height: 90vh; overflow-y: auto; }
+  .modal h2 { font-size: 17px; font-weight: 500; margin-bottom: 20px; }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; font-family: var(--mono); margin-bottom: 6px; }
+  .form-group input, .form-group select { width: 100%; padding: 9px 12px; background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--radius); color: var(--text); font-family: var(--font); font-size: 14px; outline: none; transition: border-color 0.15s; }
+  .form-group input:focus, .form-group select:focus { border-color: var(--accent); }
+  .form-group input::placeholder { color: var(--text3); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-hint { font-size: 11px; color: var(--text3); margin-top: 4px; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .section-divider { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; font-family: var(--mono); margin: 20px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+
+  /* Settings panel */
+  .settings-panel { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 20px; }
+  .settings-panel h3 { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; font-family: var(--mono); margin-bottom: 14px; }
+  .tag-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .tag-item { display: flex; align-items: center; gap: 4px; padding: 4px 10px; background: var(--bg3); border: 1px solid var(--border); border-radius: 20px; font-size: 12px; color: var(--text2); }
+  .tag-remove { cursor: pointer; color: var(--text3); font-size: 14px; line-height: 1; }
+  .tag-remove:hover { color: var(--red); }
+  .tag-add-row { display: flex; gap: 8px; align-items: center; }
+  .tag-add-row input { flex: 1; padding: 7px 12px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-family: var(--font); font-size: 13px; outline: none; }
+  .tag-add-row input:focus { border-color: var(--accent); }
+
+  /* Notification toast */
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--radius); padding: 12px 18px; font-size: 13px; color: var(--text); z-index: 500; transform: translateY(80px); opacity: 0; transition: all 0.25s; pointer-events: none; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-color: rgba(62,207,142,0.4); color: var(--green); }
+  .toast.error { border-color: rgba(248,113,113,0.4); color: var(--red); }
+
+  /* Tooltip */
+  .tooltip-wrap { position: relative; display: inline-block; }
+  .tooltip-text { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); background: var(--bg4); border: 1px solid var(--border2); border-radius: 6px; padding: 5px 10px; font-size: 11px; color: var(--text2); white-space: nowrap; pointer-events: none; opacity: 0; z-index: 10; transition: opacity 0.15s; }
+  .tooltip-wrap:hover .tooltip-text { opacity: 1; }
+
+  select option { background: var(--bg3); }
+  input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.6); cursor: pointer; }
+
+  /* Password gate */
+  #gate { display:flex; align-items:center; justify-content:center; min-height:100vh; background:var(--bg); }
+  .gate-box { background:var(--bg2); border:1px solid var(--border2); border-radius:var(--radius-lg); padding:40px 36px; width:340px; max-width:calc(100vw - 48px); text-align:center; }
+  .gate-logo { font-family:var(--mono); font-size:12px; color:var(--accent); letter-spacing:0.12em; text-transform:uppercase; margin-bottom:28px; }
+  .gate-box h2 { font-size:18px; font-weight:400; color:var(--text); margin-bottom:6px; }
+  .gate-box p { font-size:13px; color:var(--text3); margin-bottom:24px; }
+  .gate-input { width:100%; padding:11px 14px; background:var(--bg3); border:1px solid var(--border2); border-radius:var(--radius); color:var(--text); font-family:var(--mono); font-size:15px; text-align:center; letter-spacing:0.08em; outline:none; margin-bottom:12px; transition:border-color 0.15s; }
+  .gate-input:focus { border-color:var(--accent); }
+  .gate-input.shake { animation:shake 0.35s ease; border-color:var(--red) !important; }
+  .gate-btn { width:100%; padding:11px; background:var(--accent); color:#1a1500; border:none; border-radius:var(--radius); font-family:var(--font); font-size:14px; font-weight:500; cursor:pointer; transition:opacity 0.15s; }
+  .gate-btn:hover { opacity:0.88; }
+  .gate-error { font-size:12px; color:var(--red); margin-top:10px; min-height:18px; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} }
+</style>
+</head>
+<body>
+<!-- Password gate -->
+<div id="gate">
+  <div class="gate-box">
+    <div class="gate-logo">⬡ Portfolio Tracker</div>
+    <h2>Welcome back</h2>
+    <p>Enter your password to continue</p>
+    <input class="gate-input" type="password" id="gateInput" placeholder="••••••••" onkeydown="if(event.key==='Enter')checkPassword()">
+    <button class="gate-btn" onclick="checkPassword()">Unlock</button>
+    <div class="gate-error" id="gateError"></div>
+  </div>
+</div>
+
+<div class="app" id="mainApp" style="display:none;">
+  <div class="topbar">
+    <div>
+      <div class="logo">⬡ Portfolio Tracker</div>
+    </div>
+    <div class="topbar-right">
+      <span class="last-updated" id="lastUpdated">Not yet refreshed</span>
+      <button class="btn btn-sm" id="refreshBtn" onclick="refreshAll()">
+        <span id="refreshIcon">↻</span> Refresh prices
+      </button>
+      <button class="btn btn-sm" onclick="exportCSV()">↓ Export CSV</button>
+      <button class="btn btn-primary btn-sm" onclick="openAddModal()">+ Add position</button>
+    </div>
+  </div>
+
+  <div class="summary-grid">
+    <div class="metric-card">
+      <div class="metric-label">Total value</div>
+      <div class="metric-value" id="smTotal">—</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Today's P&L</div>
+      <div class="metric-value" id="smDayGL">—</div>
+      <div class="metric-sub" id="smDayGLPct"></div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Total gain / loss</div>
+      <div class="metric-value" id="smTotalGL">—</div>
+      <div class="metric-sub" id="smTotalGLPct"></div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">YTD return</div>
+      <div class="metric-value" id="smYTD">—</div>
+      <div class="metric-sub" id="smYTDSub"></div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Positions</div>
+      <div class="metric-value" id="smCount">0</div>
+      <div class="metric-sub" id="smAccounts"></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('holdings')">Holdings</button>
+    <button class="tab" onclick="showTab('analysis')">Analysis</button>
+    <button class="tab" onclick="showTab('settings')">Settings</button>
+  </div>
+
+  <!-- HOLDINGS TAB -->
+  <div id="tab-holdings">
+    <div class="table-toolbar">
+      <div class="filter-group" id="filterChips"></div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <select class="btn btn-sm" id="groupBySelect" onchange="render()" style="padding:5px 10px;">
+          <option value="none">No grouping</option>
+          <option value="account">Group by account</option>
+          <option value="tag">Group by tag</option>
+        </select>
+        <select class="btn btn-sm" id="sortSelect" onchange="render()" style="padding:5px 10px;">
+          <option value="ticker">Sort: Ticker</option>
+          <option value="value-desc">Sort: Value ↓</option>
+          <option value="daygl-desc">Sort: Day G/L ↓</option>
+          <option value="totalgl-desc">Sort: Total G/L ↓</option>
+          <option value="ytd-desc">Sort: YTD ↓</option>
+        </select>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Ticker</th>
+            <th>Account / Tag</th>
+            <th>Shares</th>
+            <th>Cost basis</th>
+            <th>Price</th>
+            <th>Day chg</th>
+            <th>Mkt value</th>
+            <th>Total G/L</th>
+            <th>YTD</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="holdingsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ANALYSIS TAB -->
+  <div id="tab-analysis" style="display:none;">
+    <div class="analysis-grid">
+      <div class="analysis-card">
+        <h3>Allocation by account</h3>
+        <div class="alloc-bar" id="allocBar"></div>
+        <div class="alloc-legend" id="allocByAccount"></div>
+      </div>
+      <div class="analysis-card">
+        <h3>Allocation by tag</h3>
+        <div class="alloc-bar" id="allocBarTag"></div>
+        <div class="alloc-legend" id="allocByTag"></div>
+      </div>
+      <div class="analysis-card">
+        <h3>Top performers (total G/L %)</h3>
+        <div class="wl-list" id="winnersList"></div>
+      </div>
+      <div class="analysis-card">
+        <h3>Laggards (total G/L %)</h3>
+        <div class="wl-list" id="losersList"></div>
+      </div>
+    </div>
+    <div class="analysis-card" style="margin-bottom:16px;">
+      <h3>Position allocation</h3>
+      <div id="posAlloc" style="margin-top:4px;"></div>
+    </div>
+    <div class="analysis-card">
+      <h3>YTD performance by position</h3>
+      <div id="ytdChart" style="margin-top:4px;"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS TAB -->
+  <div id="tab-settings" style="display:none;">
+    <div class="settings-panel">
+      <h3>Custom group tags</h3>
+      <p style="font-size:13px;color:var(--text3);margin-bottom:14px;">Create tags to group and filter your positions beyond account type — e.g. "Tech bets", "Dividend income", "Speculative".</p>
+      <div class="tag-list" id="tagList"></div>
+      <div class="tag-add-row">
+        <input type="text" id="newTagInput" placeholder="New tag name..." maxlength="30" onkeydown="if(event.key==='Enter')addTag()">
+        <button class="btn btn-sm btn-primary" onclick="addTag()">Add tag</button>
+      </div>
+    </div>
+    <div class="settings-panel">
+      <h3>Data management</h3>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn" onclick="exportCSV()">↓ Export positions as CSV</button>
+        <button class="btn btn-danger" onclick="clearAllData()">✕ Clear all data</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="overlay" id="positionOverlay" onclick="closeOverlayOutside(event,'positionOverlay')">
+  <div class="modal">
+    <h2 id="modalTitle">Add position</h2>
+    <div class="form-group">
+      <label>Ticker symbol *</label>
+      <input type="text" id="fTicker" placeholder="e.g. AAPL" style="text-transform:uppercase;font-family:var(--mono);">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Shares *</label>
+        <input type="number" id="fShares" placeholder="0.000" step="0.001" min="0">
+      </div>
+      <div class="form-group">
+        <label>Avg cost / share *</label>
+        <input type="number" id="fCost" placeholder="0.00" step="0.01" min="0">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Date acquired *</label>
+      <input type="date" id="fDate">
+      <div class="form-hint">Used to fetch historical price for YTD & cost-basis tracking</div>
+    </div>
+    <div class="section-divider">Account & grouping</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Account type</label>
+        <select id="fAccount">
+          <option>Brokerage</option>
+          <option>IRA / Roth IRA</option>
+          <option>401k</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Account label</label>
+        <input type="text" id="fLabel" placeholder="e.g. Fidelity IRA">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Custom tag</label>
+      <select id="fTag"><option value="">— No tag —</option></select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeOverlay('positionOverlay')">Cancel</button>
+      <button class="btn btn-primary" id="savePositionBtn" onclick="savePosition()">Add position</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- /mainApp -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+const LS_POS = 'ptk_positions_v2';
+const LS_TAGS = 'ptk_tags_v1';
+const LS_CACHE = 'ptk_price_cache_v1';
+
+let positions = JSON.parse(localStorage.getItem(LS_POS) || '[]');
+let customTags = JSON.parse(localStorage.getItem(LS_TAGS) || '[]');
+let priceCache = JSON.parse(localStorage.getItem(LS_CACHE) || '{}');
+let editingId = null;
+let activeFilter = 'all';
+
+const ACCT_COLORS = {
+  'Brokerage': '#60a5fa',
+  'IRA / Roth IRA': '#3ecf8e',
+  '401k': '#c084fc',
+  'Other': '#94a3b8'
+};
+const TAG_COLORS = ['#f59e0b','#f87171','#34d399','#818cf8','#fb923c','#e879f9','#22d3ee','#a3e635'];
+
+function save() {
+  localStorage.setItem(LS_POS, JSON.stringify(positions));
+  localStorage.setItem(LS_TAGS, JSON.stringify(customTags));
+}
+
+function saveCache() {
+  localStorage.setItem(LS_CACHE, JSON.stringify(priceCache));
+}
+
+// ─── Formatting ───────────────────────────────────────────────────────────────
+function fmtDollar(n, forceSign=false) {
+  if (n == null || isNaN(n)) return '—';
+  const abs = Math.abs(n).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+  if (forceSign) return (n >= 0 ? '+$' : '-$') + abs;
+  return '$' + abs;
+}
+function fmtPct(n, forceSign=false) {
+  if (n == null || isNaN(n)) return '—';
+  return (forceSign && n >= 0 ? '+' : n < 0 ? '-' : '') + Math.abs(n).toFixed(2) + '%';
+}
+function fmtShares(n) {
+  return n.toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:3});
+}
+
+// ─── Price fetching ──────────────────────────────────────────────────────────
+const CACHE_TTL = 5 * 60 * 1000; // 5 min
+
+async function fetchCurrentPrice(ticker) {
+  const cached = priceCache[ticker];
+  if (cached && cached.ts && (Date.now() - cached.ts < CACHE_TTL)) return cached;
+  try {
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?interval=1d&range=2d`;
+    const res = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`);
+    const data = await res.json();
+    const meta = data.chart.result[0].meta;
+    const price = meta.regularMarketPrice;
+    const prev = meta.chartPreviousClose || meta.previousClose;
+    const result = {
+      price,
+      prev,
+      change: price - prev,
+      changePct: ((price - prev) / prev) * 100,
+      ts: Date.now()
+    };
+    priceCache[ticker] = { ...priceCache[ticker], ...result };
+    saveCache();
+    return result;
+  } catch(e) { return priceCache[ticker] || null; }
+}
+
+async function fetchHistoricalPrice(ticker, dateStr) {
+  // dateStr = 'YYYY-MM-DD'
+  const cacheKey = `${ticker}_${dateStr}`;
+  if (priceCache[cacheKey]) return priceCache[cacheKey].price;
+  try {
+    const d = new Date(dateStr);
+    // Go back a few days to handle weekends/holidays
+    const from = Math.floor(new Date(d.getTime() - 5*24*60*60*1000).getTime() / 1000);
+    const to = Math.floor(new Date(d.getTime() + 2*24*60*60*1000).getTime() / 1000);
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?interval=1d&period1=${from}&period2=${to}`;
+    const res = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`);
+    const data = await res.json();
+    const closes = data.chart.result[0].indicators.quote[0].close.filter(x => x != null);
+    const price = closes[0];
+    if (price) {
+      priceCache[cacheKey] = { price };
+      saveCache();
+    }
+    return price || null;
+  } catch(e) { return null; }
+}
+
+function getYTDStartDate(acquiredDate) {
+  const jan1 = new Date(new Date().getFullYear(), 0, 1).toISOString().split('T')[0];
+  if (!acquiredDate) return jan1;
+  return acquiredDate > jan1 ? acquiredDate : jan1;
+}
+
+async function enrichPosition(p) {
+  const q = await fetchCurrentPrice(p.ticker);
+  const ytdStart = getYTDStartDate(p.acquired);
+  let ytdPrice = priceCache[`${p.ticker}_${ytdStart}`]?.price || null;
+  if (!ytdPrice) {
+    ytdPrice = await fetchHistoricalPrice(p.ticker, ytdStart);
+  }
+  const price = q?.price ?? null;
+  const mktVal = price != null ? price * p.shares : null;
+  const costBasis = p.cost * p.shares;
+  const totalGL = mktVal != null ? mktVal - costBasis : null;
+  const totalGLPct = totalGL != null ? (totalGL / costBasis) * 100 : null;
+  const dayGL = q?.change != null ? q.change * p.shares : null;
+  const ytdGL = (price != null && ytdPrice) ? ((price - ytdPrice) / ytdPrice) * 100 : null;
+  return { ...p, price, mktVal, costBasis, totalGL, totalGLPct, dayGL, dayChg: q?.change, dayChgPct: q?.changePct, ytdGL, ytdPrice };
+}
+
+// ─── Refresh ─────────────────────────────────────────────────────────────────
+async function refreshAll() {
+  if (positions.length === 0) return;
+  const btn = document.getElementById('refreshBtn');
+  btn.innerHTML = '<span class="spinner"></span> Refreshing...';
+  btn.disabled = true;
+  const tickers = [...new Set(positions.map(p => p.ticker))];
+  // Invalidate current price cache
+  tickers.forEach(t => { if (priceCache[t]) priceCache[t].ts = 0; });
+  await Promise.all(tickers.map(fetchCurrentPrice));
+  document.getElementById('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  btn.innerHTML = '↻ Refresh prices';
+  btn.disabled = false;
+  render();
+}
+
+// ─── Render ───────────────────────────────────────────────────────────────────
+async function render() {
+  renderFilterChips();
+  renderTagSelects();
+  renderTagSettings();
+  const enriched = await Promise.all(positions.map(enrichPosition));
+  renderSummary(enriched);
+  renderHoldings(enriched);
+  renderAnalysis(enriched);
+}
+
+function renderFilterChips() {
+  const chips = document.getElementById('filterChips');
+  const accts = [...new Set(positions.map(p => p.account))];
+  const tags = [...new Set(positions.map(p => p.tag).filter(Boolean))];
+  let html = `<button class="filter-chip ${activeFilter==='all'?'active':''}" onclick="setFilter('all')">All</button>`;
+  accts.forEach(a => {
+    html += `<button class="filter-chip ${activeFilter===a?'active':''}" onclick="setFilter('${a}')">${a}</button>`;
+  });
+  tags.forEach(t => {
+    html += `<button class="filter-chip ${activeFilter===t?'active':''}" onclick="setFilter('${t}')">${t}</button>`;
+  });
+  chips.innerHTML = html;
+}
+
+function setFilter(val) { activeFilter = val; render(); }
+
+function renderSummary(enriched) {
+  const all = enriched;
+  const totalVal = all.reduce((s,p) => s + (p.mktVal||0), 0);
+  const totalCost = all.reduce((s,p) => s + p.costBasis, 0);
+  const totalGL = totalVal - totalCost;
+  const totalGLPct = totalCost ? (totalGL/totalCost)*100 : 0;
+  const dayGL = all.reduce((s,p) => s + (p.dayGL||0), 0);
+  const dayGLPct = totalVal ? (dayGL/(totalVal-dayGL))*100 : 0;
+
+  // YTD: weighted average
+  const ytdPositions = all.filter(p => p.ytdGL != null && p.mktVal);
+  const ytdWeighted = ytdPositions.length
+    ? ytdPositions.reduce((s,p) => s + p.ytdGL * p.mktVal, 0) / ytdPositions.reduce((s,p) => s + p.mktVal, 0)
+    : null;
+
+  document.getElementById('smTotal').textContent = totalVal ? fmtDollar(totalVal) : '—';
+  const dEl = document.getElementById('smDayGL');
+  dEl.textContent = dayGL ? fmtDollar(dayGL, true) : '—';
+  dEl.className = 'metric-value ' + (dayGL >= 0 ? 'pos' : 'neg');
+  document.getElementById('smDayGLPct').textContent = dayGL ? fmtPct(dayGLPct, true) : '';
+  const tEl = document.getElementById('smTotalGL');
+  tEl.textContent = totalGL ? fmtDollar(totalGL, true) : '—';
+  tEl.className = 'metric-value ' + (totalGL >= 0 ? 'pos' : 'neg');
+  document.getElementById('smTotalGLPct').textContent = totalGL ? fmtPct(totalGLPct, true) : '';
+  const yEl = document.getElementById('smYTD');
+  yEl.textContent = ytdWeighted != null ? fmtPct(ytdWeighted, true) : '—';
+  yEl.className = 'metric-value ' + (ytdWeighted != null ? (ytdWeighted >= 0 ? 'pos' : 'neg') : '');
+  document.getElementById('smYTDSub').textContent = ytdWeighted != null ? 'weighted avg' : '';
+  document.getElementById('smCount').textContent = positions.length;
+  const acctSet = [...new Set(positions.map(p=>p.account))];
+  document.getElementById('smAccounts').textContent = acctSet.join(', ') || '';
+}
+
+function getSortedFiltered(enriched) {
+  let data = activeFilter === 'all' ? enriched : enriched.filter(p => p.account === activeFilter || p.tag === activeFilter);
+  const sort = document.getElementById('sortSelect').value;
+  data = [...data].sort((a,b) => {
+    if (sort === 'ticker') return a.ticker.localeCompare(b.ticker);
+    if (sort === 'value-desc') return (b.mktVal||0)-(a.mktVal||0);
+    if (sort === 'daygl-desc') return (b.dayGL||0)-(a.dayGL||0);
+    if (sort === 'totalgl-desc') return (b.totalGLPct||0)-(a.totalGLPct||0);
+    if (sort === 'ytd-desc') return (b.ytdGL||0)-(a.ytdGL||0);
+    return 0;
+  });
+  return data;
+}
+
+function acctBadgeHtml(acct) {
+  const color = ACCT_COLORS[acct] || '#94a3b8';
+  return `<span class="acct-badge" style="color:${color};border-color:${color}33;background:${color}11">${acct}</span>`;
+}
+
+function tagColor(tag) {
+  const idx = customTags.indexOf(tag);
+  return TAG_COLORS[idx % TAG_COLORS.length] || '#94a3b8';
+}
+
+function renderHoldings(enriched) {
+  const data = getSortedFiltered(enriched);
+  const tbody = document.getElementById('holdingsBody');
+  if (data.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state"><h3>No positions yet</h3><p>Click "+ Add position" to get started.<br>Prices refresh automatically when you add tickers.</p></div></td></tr>`;
+    return;
+  }
+  const groupBy = document.getElementById('groupBySelect').value;
+  let html = '';
+
+  if (groupBy === 'none') {
+    html = data.map(p => rowHtml(p)).join('');
+  } else {
+    const key = groupBy === 'account' ? 'account' : 'tag';
+    const groups = {};
+    data.forEach(p => { const k = p[key] || 'Untagged'; if (!groups[k]) groups[k]=[]; groups[k].push(p); });
+    Object.entries(groups).forEach(([group, rows]) => {
+      const groupVal = rows.reduce((s,r) => s+(r.mktVal||0),0);
+      html += `<tr><td colspan="10" style="padding:10px 14px 4px;font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;font-family:var(--mono);background:var(--bg2);">${group} <span style="color:var(--text3);font-weight:400">· ${fmtDollar(groupVal)}</span></td></tr>`;
+      html += rows.map(p => rowHtml(p)).join('');
+    });
+  }
+  tbody.innerHTML = html;
+}
+
+function rowHtml(p) {
+  const tagHtml = p.tag ? `<span class="tag-badge" style="color:${tagColor(p.tag)};border-color:${tagColor(p.tag)}33">${p.tag}</span>` : '';
+  const labelHtml = p.label ? `<div class="ticker-name">${p.label}</div>` : '';
+  const priceHtml = p.price != null ? `<span class="num">${fmtDollar(p.price)}</span>` : '<span class="loading-dot">···</span>';
+  const dayHtml = p.dayChg != null
+    ? `<span class="num ${p.dayChg>=0?'pos':'neg'}">${fmtDollar(p.dayChg,true)}</span><br><span class="num ${p.dayChg>=0?'pos':'neg'}" style="font-size:11px">${fmtPct(p.dayChgPct,true)}</span>`
+    : '<span class="muted">—</span>';
+  const mktHtml = p.mktVal != null ? `<span class="num">${fmtDollar(p.mktVal)}</span>` : '<span class="muted">—</span>';
+  const glHtml = p.totalGL != null
+    ? `<span class="num ${p.totalGL>=0?'pos':'neg'}">${fmtDollar(p.totalGL,true)}</span><br><span class="num ${p.totalGL>=0?'pos':'neg'}" style="font-size:11px">${fmtPct(p.totalGLPct,true)}</span>`
+    : '<span class="muted">—</span>';
+  const ytdHtml = p.ytdGL != null
+    ? `<span class="num ${p.ytdGL>=0?'pos':'neg'}">${fmtPct(p.ytdGL,true)}</span>`
+    : '<span class="muted">—</span>';
+  return `<tr>
+    <td><div class="ticker-cell">${p.ticker}</div>${labelHtml}</td>
+    <td>${acctBadgeHtml(p.account)}${tagHtml}</td>
+    <td><span class="num">${fmtShares(p.shares)}</span></td>
+    <td><span class="num">${fmtDollar(p.cost)}</span></td>
+    <td>${priceHtml}</td>
+    <td>${dayHtml}</td>
+    <td>${mktHtml}</td>
+    <td>${glHtml}</td>
+    <td>${ytdHtml}</td>
+    <td><div class="actions-cell">
+      <button class="btn btn-sm btn-ghost" onclick="openEditModal('${p.id}')">Edit</button>
+      <button class="btn btn-sm btn-danger btn-ghost" onclick="deletePosition('${p.id}')">✕</button>
+    </div></td>
+  </tr>`;
+}
+
+function renderAnalysis(enriched) {
+  const totalVal = enriched.reduce((s,p) => s+(p.mktVal||0),0);
+  // By account
+  const byAcct = {};
+  enriched.forEach(p => { if (p.mktVal) byAcct[p.account] = (byAcct[p.account]||0)+p.mktVal; });
+  renderAllocBar('allocBar', 'allocByAccount', byAcct, totalVal, ACCT_COLORS);
+  // By tag
+  const byTag = {};
+  enriched.forEach(p => { if (p.mktVal) { const k = p.tag||'Untagged'; byTag[k]=(byTag[k]||0)+p.mktVal; }});
+  const tagColorMap = {};
+  Object.keys(byTag).forEach((t,i) => { tagColorMap[t] = TAG_COLORS[i % TAG_COLORS.length]; });
+  renderAllocBar('allocBarTag', 'allocByTag', byTag, totalVal, tagColorMap);
+  // Winners / losers
+  const withGL = enriched.filter(p=>p.totalGLPct!=null).sort((a,b)=>b.totalGLPct-a.totalGLPct);
+  document.getElementById('winnersList').innerHTML = withGL.slice(0,5).map(p=>`
+    <div class="wl-item">
+      <div><div class="wl-ticker">${p.ticker}</div><div class="wl-sub">${fmtDollar(p.totalGL,true)}</div></div>
+      <span class="num pos">${fmtPct(p.totalGLPct,true)}</span>
+    </div>`).join('') || '<div style="color:var(--text3);font-size:13px">No data yet</div>';
+  document.getElementById('losersList').innerHTML = withGL.slice(-5).reverse().map(p=>`
+    <div class="wl-item">
+      <div><div class="wl-ticker">${p.ticker}</div><div class="wl-sub">${fmtDollar(p.totalGL,true)}</div></div>
+      <span class="num neg">${fmtPct(p.totalGLPct,true)}</span>
+    </div>`).join('') || '<div style="color:var(--text3);font-size:13px">No data yet</div>';
+  // Position allocation bars
+  const sorted = [...enriched].filter(p=>p.mktVal).sort((a,b)=>b.mktVal-a.mktVal);
+  const posColors = ['#60a5fa','#3ecf8e','#c084fc','#f59e0b','#f87171','#34d399','#818cf8','#fb923c','#e879f9','#22d3ee'];
+  document.getElementById('posAlloc').innerHTML = sorted.map((p,i)=>{
+    const pct = totalVal ? (p.mktVal/totalVal)*100 : 0;
+    const color = posColors[i%posColors.length];
+    return `<div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">
+        <span style="font-family:var(--mono);color:var(--text)">${p.ticker}</span>
+        <span style="color:var(--text3);font-family:var(--mono)">${pct.toFixed(1)}% · ${fmtDollar(p.mktVal)}</span>
+      </div>
+      <div style="height:4px;background:var(--bg4);border-radius:2px;overflow:hidden">
+        <div style="height:100%;width:${pct.toFixed(1)}%;background:${color};border-radius:2px"></div>
+      </div>
+    </div>`;
+  }).join('') || '<div style="color:var(--text3);font-size:13px">No price data yet — refresh prices</div>';
+  // YTD chart
+  const ytdData = [...enriched].filter(p=>p.ytdGL!=null).sort((a,b)=>b.ytdGL-a.ytdGL);
+  document.getElementById('ytdChart').innerHTML = ytdData.map(p=>{
+    const color = p.ytdGL >= 0 ? '#3ecf8e' : '#f87171';
+    const maxAbs = Math.max(...ytdData.map(x=>Math.abs(x.ytdGL)));
+    const w = maxAbs ? (Math.abs(p.ytdGL)/maxAbs)*100 : 0;
+    return `<div style="margin-bottom:8px;display:flex;align-items:center;gap:10px">
+      <span style="font-family:var(--mono);font-size:12px;color:var(--text2);width:48px;text-align:right;flex-shrink:0">${p.ticker}</span>
+      <div style="flex:1;height:20px;background:var(--bg4);border-radius:3px;overflow:hidden;position:relative">
+        <div style="height:100%;width:${w.toFixed(1)}%;background:${color};opacity:0.7;border-radius:3px"></div>
+        <span style="position:absolute;left:8px;top:2px;font-family:var(--mono);font-size:11px;color:var(--text)">${fmtPct(p.ytdGL,true)}</span>
+      </div>
+    </div>`;
+  }).join('') || '<div style="color:var(--text3);font-size:13px">YTD data loads automatically after refresh</div>';
+}
+
+function renderAllocBar(barId, legendId, dataObj, total, colorMap) {
+  const entries = Object.entries(dataObj).sort((a,b)=>b[1]-a[1]);
+  const barEl = document.getElementById(barId);
+  const legendEl = document.getElementById(legendId);
+  if (!total || entries.length === 0) {
+    barEl.innerHTML = `<div style="width:100%;background:var(--bg4);border-radius:3px"></div>`;
+    legendEl.innerHTML = `<div style="font-size:13px;color:var(--text3)">No data yet</div>`;
+    return;
+  }
+  barEl.innerHTML = entries.map(([k,v]) => {
+    const pct = (v/total)*100;
+    const color = colorMap[k] || '#94a3b8';
+    return `<div class="alloc-seg" style="width:${pct.toFixed(2)}%;background:${color}"></div>`;
+  }).join('');
+  legendEl.innerHTML = entries.map(([k,v]) => {
+    const pct = (v/total)*100;
+    const color = colorMap[k] || '#94a3b8';
+    return `<div class="alloc-row">
+      <div class="alloc-name"><div class="alloc-dot" style="background:${color}"></div>${k}</div>
+      <div style="display:flex;gap:12px;align-items:center">
+        <span style="font-family:var(--mono);font-size:12px;color:var(--text2)">${fmtDollar(v)}</span>
+        <span class="alloc-pct">${pct.toFixed(1)}%</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── Tags ────────────────────────────────────────────────────────────────────
+function renderTagSelects() {
+  const sel = document.getElementById('fTag');
+  if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— No tag —</option>' + customTags.map(t=>`<option value="${t}" ${t===cur?'selected':''}>${t}</option>`).join('');
+}
+
+function renderTagSettings() {
+  const list = document.getElementById('tagList');
+  if (!list) return;
+  list.innerHTML = customTags.length
+    ? customTags.map((t,i)=>`<div class="tag-item"><span style="color:${TAG_COLORS[i%TAG_COLORS.length]}">${t}</span><span class="tag-remove" onclick="removeTag('${t}')">×</span></div>`).join('')
+    : '<div style="font-size:13px;color:var(--text3)">No tags yet</div>';
+}
+
+function addTag() {
+  const input = document.getElementById('newTagInput');
+  const val = input.value.trim();
+  if (!val || customTags.includes(val)) return;
+  customTags.push(val);
+  save();
+  input.value = '';
+  renderTagSettings();
+  renderTagSelects();
+  renderFilterChips();
+  toast('Tag added', 'success');
+}
+
+function removeTag(tag) {
+  customTags = customTags.filter(t=>t!==tag);
+  positions = positions.map(p => p.tag===tag ? {...p, tag:''} : p);
+  save();
+  renderTagSettings();
+  renderTagSelects();
+  render();
+}
+
+// ─── Modal ────────────────────────────────────────────────────────────────────
+function openAddModal() {
+  editingId = null;
+  document.getElementById('modalTitle').textContent = 'Add position';
+  document.getElementById('savePositionBtn').textContent = 'Add position';
+  document.getElementById('fTicker').value = '';
+  document.getElementById('fTicker').disabled = false;
+  document.getElementById('fShares').value = '';
+  document.getElementById('fCost').value = '';
+  document.getElementById('fDate').value = '';
+  document.getElementById('fAccount').value = 'Brokerage';
+  document.getElementById('fLabel').value = '';
+  document.getElementById('fTag').value = '';
+  renderTagSelects();
+  openOverlay('positionOverlay');
+}
+
+function openEditModal(id) {
+  const p = positions.find(x=>x.id===id);
+  if (!p) return;
+  editingId = id;
+  document.getElementById('modalTitle').textContent = 'Edit position';
+  document.getElementById('savePositionBtn').textContent = 'Save changes';
+  document.getElementById('fTicker').value = p.ticker;
+  document.getElementById('fTicker').disabled = true;
+  document.getElementById('fShares').value = p.shares;
+  document.getElementById('fCost').value = p.cost;
+  document.getElementById('fDate').value = p.acquired || '';
+  document.getElementById('fAccount').value = p.account;
+  document.getElementById('fLabel').value = p.label || '';
+  renderTagSelects();
+  document.getElementById('fTag').value = p.tag || '';
+  openOverlay('positionOverlay');
+}
+
+async function savePosition() {
+  const ticker = document.getElementById('fTicker').value.trim().toUpperCase();
+  const shares = parseFloat(document.getElementById('fShares').value);
+  const cost = parseFloat(document.getElementById('fCost').value);
+  const acquired = document.getElementById('fDate').value;
+  const account = document.getElementById('fAccount').value;
+  const label = document.getElementById('fLabel').value.trim();
+  const tag = document.getElementById('fTag').value;
+  if (!ticker || isNaN(shares) || isNaN(cost) || shares <= 0 || cost <= 0 || !acquired) {
+    alert('Please fill in all required fields (ticker, shares, cost, date acquired).');
+    return;
+  }
+  if (editingId) {
+    const idx = positions.findIndex(x=>x.id===editingId);
+    positions[idx] = { ...positions[idx], shares, cost, acquired, account, label, tag };
+  } else {
+    if (positions.find(p=>p.ticker===ticker && p.account===account && p.label===label)) {
+      if (!confirm(`You already have ${ticker} in ${account}${label?' ('+label+')':''}. Add anyway?`)) return;
+    }
+    positions.push({ id: Date.now().toString(), ticker, shares, cost, acquired, account, label, tag });
+  }
+  save();
+  closeOverlay('positionOverlay');
+  toast('Position saved — fetching prices...', 'success');
+  await render();
+}
+
+function deletePosition(id) {
+  const p = positions.find(x=>x.id===id);
+  if (!confirm(`Remove ${p?.ticker}?`)) return;
+  positions = positions.filter(x=>x.id!==id);
+  save();
+  render();
+  toast('Position removed');
+}
+
+// ─── UI helpers ───────────────────────────────────────────────────────────────
+function openOverlay(id) { document.getElementById(id).classList.add('open'); }
+function closeOverlay(id) { document.getElementById(id).classList.remove('open'); }
+function closeOverlayOutside(e, id) { if (e.target.id===id) closeOverlay(id); }
+
+function showTab(name) {
+  ['holdings','analysis','settings'].forEach(t => {
+    document.getElementById('tab-'+t).style.display = t===name ? '' : 'none';
+  });
+  document.querySelectorAll('.tab').forEach((el,i) => {
+    el.classList.toggle('active', ['holdings','analysis','settings'][i]===name);
+  });
+  if (name === 'analysis') render();
+}
+
+function toast(msg, type='') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show ' + type;
+  setTimeout(() => el.className = 'toast', 3000);
+}
+
+function exportCSV() {
+  if (!positions.length) { toast('No positions to export', 'error'); return; }
+  const headers = ['Ticker','Account','Label','Tag','Shares','Avg Cost','Acquired'];
+  const rows = positions.map(p => [p.ticker,p.account,p.label||'',p.tag||'',p.shares,p.cost,p.acquired||''].join(','));
+  const blob = new Blob([headers.join(',') + '\n' + rows.join('\n')], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `portfolio_${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+  toast('CSV exported', 'success');
+}
+
+function clearAllData() {
+  if (!confirm('This will delete ALL positions and tags. Are you sure?')) return;
+  positions = []; customTags = []; priceCache = {};
+  save(); saveCache();
+  render();
+  toast('All data cleared');
+}
+
+// ─── Password gate ────────────────────────────────────────────────────────────
+// To change your password, update the value below (it's hashed for basic security)
+// Default password: portfolio — change this before deploying!
+const PASSWORD_HASH = '0e6a8e0b849ed9b064c5a25e1ee5592f427e3eb9d250e42069ce46147d00e8d4'; // default: "portfolio"
+
+async function hashPassword(pw) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pw));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+async function checkPassword() {
+  const input = document.getElementById('gateInput');
+  const error = document.getElementById('gateError');
+  const hash = await hashPassword(input.value);
+  if (hash === PASSWORD_HASH) {
+    sessionStorage.setItem('ptk_auth', '1');
+    document.getElementById('gate').style.display = 'none';
+    document.getElementById('mainApp').style.display = '';
+    render().then(() => { if (positions.length > 0) refreshAll(); });
+  } else {
+    error.textContent = 'Incorrect password — try again';
+    input.classList.add('shake');
+    input.value = '';
+    setTimeout(() => input.classList.remove('shake'), 400);
+  }
+}
+
+async function setNewPassword(pw) {
+  const h = await hashPassword(pw);
+  console.log('New hash for "' + pw + '":\n' + h);
+  console.log('Replace PASSWORD_HASH in the script with this value.');
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+(async () => {
+  // Check session — no need to re-enter password on same tab
+  if (sessionStorage.getItem('ptk_auth') === '1') {
+    document.getElementById('gate').style.display = 'none';
+    document.getElementById('mainApp').style.display = '';
+    render().then(() => { if (positions.length > 0) refreshAll(); });
+  } else {
+    setTimeout(() => document.getElementById('gateInput').focus(), 100);
+  }
+})();
+</script>
+</body>
+</html>
